@@ -1,0 +1,20 @@
+{
+  "routes": [
+    {"method": "GET", "path": "/api/health", "status": 200, "response": {"status": "ok"}},
+    {"method": "GET", "path": "/api/users", "status": 200, "response": [
+      {"id": 1, "name": "Alice", "email": "alice@example.com"},
+      {"id": 2, "name": "Bob", "email": "bob@example.com"},
+      {"id": 3, "name": "Carol", "email": "carol@example.com"}
+    ]},
+    {"method": "GET", "path": "/api/users/:id", "status": 200, "response": {"id": 1, "name": "Alice", "email": "alice@example.com"}},
+    {"method": "POST", "path": "/api/users", "status": 201, "response": {"id": 4, "created": true}},
+    {"method": "PUT", "path": "/api/users/:id", "status": 200, "response": {"id": 1, "updated": true}},
+    {"method": "DELETE", "path": "/api/users/:id", "status": 204, "response": null},
+    {"method": "GET", "path": "/api/products", "status": 200, "response": [
+      {"id": 1, "name": "Widget", "price": 9.99},
+      {"id": 2, "name": "Gadget", "price": 19.99}
+    ]},
+    {"method": "GET", "path": "/api/slow", "status": 200, "response": {"data": "finally!"}, "latency_ms": 2000}
+  ],
+  "latency_ms": 0
+}

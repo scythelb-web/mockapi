@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MockAPI</title>
+<style>
+:root {
+  --bg: #0d1117; --surface: #161b22; --border: #30363d;
+  --text: #c9d1d9; --text-dim: #8b949e; --accent: #58a6ff;
+  --green: #3fb950; --red: #f85149; --yellow: #d2991d; --purple: #a371f7; --orange: #d18616;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;height:100vh;overflow:hidden}
+header{background:var(--surface);border-bottom:1px solid var(--border);padding:10px 20px;display:flex;align-items:center;gap:12px}
+header h1{font-size:18px;color:var(--accent)}
+header .port{font-size:12px;color:var(--text-dim);margin-left:auto}
+main{display:flex;height:calc(100vh - 46px)}
+.sidebar{width:360px;min-width:360px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column}
+.panel-header{padding:10px 14px;border-bottom:1px solid var(--border);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);display:flex;justify-content:space-between}
+.route-list{flex:1;overflow-y:auto}
+.route-item{padding:10px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px}
+.route-item .method{font-size:10px;font-weight:700;padding:2px 8px;border-radius:4px;min-width:44px;text-align:center}
+.method.GET{background:#122d18;color:var(--green)}
+.method.POST{background:#1c2533;color:var(--accent)}
+.method.PUT{background:#2d2012;color:var(--orange)}
+.method.DELETE{background:#2d1215;color:var(--red)}
+.method.PATCH{background:#1c162d;color:var(--purple)}
+.route-item .path{font-size:12px;font-family:'SF Mono','Fira Code',monospace;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.route-item .status-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.status-dot.ok{background:var(--green)}
+.status-dot.err{background:var(--red)}
+.route-item .toggle-btn{font-size:10px;padding:2px 8px;border-radius:4px;border:1px solid var(--border);background:transparent;color:var(--text-dim);cursor:pointer}
+.route-item .toggle-btn:hover{border-color:var(--red);color:var(--red)}
+.route-item .toggle-btn.active{background:#2d1215;color:var(--red);border-color:var(--red)}
+.detail{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column}
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:var(--text-dim)}
+.empty-state .big{font-size:64px;margin-bottom:16px}
+.empty-state h2{font-size:20px;margin-bottom:8px;color:var(--text)}
+.empty-state p{font-size:14px;max-width:420px;text-align:center;line-height:1.6}
+.empty-state code{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:8px 12px;font-size:13px;margin:4px 0;color:var(--accent);display:block}
+.log-list{flex:1;overflow-y:auto}
+.log-item{padding:8px 14px;border-bottom:1px solid var(--border);font-size:12px;display:flex;align-items:center;gap:8px}
+.log-item .method{font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;min-width:44px;text-align:center}
+.log-item .rpath{font-family:'SF Mono','Fira Code',monospace;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.log-item .rstatus{font-weight:600}
+.log-item .rstatus.s2xx{color:var(--green)}
+.log-item .rstatus.s4xx{color:var(--yellow)}
+.log-item .rstatus.s5xx{color:var(--red)}
+.log-item .rtime{font-size:10px;color:var(--text-dim);white-space:nowrap}
+.tabs{display:flex;border-bottom:1px solid var(--border);margin-bottom:12px}
+.tab{padding:6px 16px;font-size:12px;color:var(--text-dim);cursor:pointer;border-bottom:2px solid transparent}
+.tab:hover{color:var(--text)}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.btn{padding:5px 12px;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:12px;cursor:pointer}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🔧 MockAPI</h1>
+  <span style="font-size:13px;color:var(--text-dim)">Fake REST API Server</span>
+  <span class="port">:8787</span>
+</header>
+<main>
+  <aside class="sidebar">
+    <div class="panel-header"><span id="routeCount">0 routes</span></div>
+    <div class="route-list" id="routeList"></div>
+  </aside>
+  <section class="detail">
+    <div class="tabs">
+      <div class="tab active" onclick="switchTab('logs')">Request Log</div>
+      <div class="tab" onclick="switchTab('help')">Help</div>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <span style="font-size:11px;color:var(--text-dim)" id="logCount">0 requests</span>
+      <button class="btn" onclick="clearLogs()" style="font-size:11px">Clear</button>
+    </div>
+    <div class="log-list" id="logList">
+      <div class="empty-state"><div class="big">📡</div><h2>Waiting for requests</h2></div>
+    </div>
+    <div id="helpPanel" style="display:none">
+      <div style="padding:10px 0">
+        <p style="margin-bottom:12px">Edit <code>routes.json</code> to define your mock API:</p>
+        <pre style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px;font-size:12px;overflow-x:auto">
+{
+  "routes": [
+    {"method": "GET",  "path": "/api/users",    "status": 200, "response": [...]},
+    {"method": "POST", "path": "/api/users",    "status": 201, "response": {"id": 1}},
+    {"method": "GET",  "path": "/api/users/:id","status": 200, "response": {"name": "Alice"}},
+    {"method": "GET",  "path": "/api/slow",     "status": 200, "response": {"ok": true}, "latency_ms": 2000}
+  ],
+  "latency_ms": 0
+}</pre>
+        <p style="margin-top:12px;font-size:13px;color:var(--text-dim)">Use <code>:param</code> for path parameters. Toggle error mode per route to simulate failures. Restart to reload routes.json.</p>
+    </div>
+  </section>
+</main>
+
+<script>
+let currentTab = 'logs';
+let refreshTimer = null;
+
+async function loadAll() {
+  await Promise.all([loadRoutes(), loadLogs()]);
+}
+
+async function loadRoutes() {
+  const res = await fetch('/api/routes');
+  const data = await res.json();
+  const list = document.getElementById('routeList');
+  document.getElementById('routeCount').textContent = `${data.routes.length} routes`;
+  list.innerHTML = data.routes.map(r => `
+    <div class="route-item">
+      <span class="method ${r.method}">${r.method}</span>
+      <span class="path">${escapeHtml(r.path)}</span>
+      <span class="status-dot ${r.error_mode ? 'err' : 'ok'}" title="${r.error_mode ? 'Error mode ON' : 'OK'}"></span>
+      <button class="toggle-btn${r.error_mode ? ' active' : ''}"
+              onclick="toggleError('${encodeURIComponent(r.path.slice(1))}')">
+        ${r.error_mode ? 'ERR' : 'OK'}
+      </button>
+    </div>
+  `).join('');
+}
+
+async function loadLogs() {
+  const res = await fetch('/api/logs?limit=50');
+  const data = await res.json();
+  document.getElementById('logCount').textContent = `${data.total} request${data.total !== 1 ? 's' : ''}`;
+  const list = document.getElementById('logList');
+  if (data.logs.length === 0) {
+    list.innerHTML = '<div class="empty-state"><div class="big">📡</div><h2>Waiting for requests</h2><p>Hit any mock endpoint to see requests here</p></div>';
+    return;
+  }
+  list.innerHTML = data.logs.map(l => {
+    const sc = l.response_status;
+    const scCls = sc < 300 ? 's2xx' : (sc < 500 ? 's4xx' : 's5xx');
+    return `<div class="log-item">
+      <span class="method ${l.method}">${l.method}</span>
+      <span class="rpath">${escapeHtml(l.path)}</span>
+      <span class="rstatus ${scCls}">${sc}</span>
+      <span class="rtime">${timeAgo(l.created_at)}</span>
+    </div>`;
+  }).join('');
+}
+
+async function toggleError(encodedPath) {
+  await fetch(`/api/routes/${encodedPath}/toggle-error`, {method:'POST'});
+  loadRoutes();
+}
+
+async function clearLogs() {
+  await fetch('/api/logs', {method:'DELETE'});
+  loadLogs();
+}
+
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('logList').style.display = tab === 'logs' ? '' : 'none';
+  document.querySelector('.btn').style.display = tab === 'logs' ? '' : 'none';
+  document.getElementById('logCount').style.display = tab === 'logs' ? '' : 'none';
+  document.getElementById('helpPanel').style.display = tab === 'help' ? '' : 'none';
+}
+
+function timeAgo(ts) {
+  const d = new Date(ts + 'Z'), now = new Date();
+  const sec = Math.floor((now - d) / 1000);
+  if (sec < 5) return 'just now';
+  if (sec < 60) return `${sec}s ago`;
+  const min = Math.floor(sec / 60);
+  if (min < 60) return `${min}m ago`;
+  return `${Math.floor(min / 60)}h ago`;
+}
+
+function escapeHtml(s) {
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+loadAll();
+refreshTimer = setInterval(loadAll, 2000);
+</script>
+</body>
+</html>
